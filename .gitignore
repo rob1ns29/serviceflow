@@ -1,0 +1,16 @@
+# Virtuelle Python-Umgebungen
+.venv*/
+
+# Python-Zwischendateien
+__pycache__/
+*.py[cod]
+
+# Lokale Datenbank
+data/*.db
+
+# Geheimnisse und lokale Streamlit-Einstellungen
+.streamlit/secrets.toml
+
+# Editor- und Systemdateien
+.vscode/
+.DS_Store
