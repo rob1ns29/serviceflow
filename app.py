@@ -2,7 +2,15 @@
 
 import streamlit as st
 
-st.set_page_config(page_title="ServiceFlow", page_icon=":material/build:", layout="wide")
+from src.database import initialize_database
+
+st.set_page_config(
+    page_title="ServiceFlow",
+    page_icon=":material/build:",
+    layout="wide",
+)
+
+initialize_database()
 
 st.title("ServiceFlow")
-st.write("Verwaltung für lokale Dienstleistungsbetriebe")
+st.write("Verwaltung fuer lokale Dienstleistungsbetriebe")
