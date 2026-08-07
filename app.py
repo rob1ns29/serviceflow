@@ -12,5 +12,20 @@ st.set_page_config(
 
 initialize_database()
 
-st.title("ServiceFlow")
-st.write("Verwaltung fuer lokale Dienstleistungsbetriebe")
+page = st.navigation(
+    [
+        st.Page(
+            "app_pages/dashboard.py",
+            title="Dashboard",
+            icon=":material/dashboard:",
+        ),
+        st.Page(
+            "app_pages/customers.py",
+            title="Kunden",
+            icon=":material/people:",
+        ),
+    ],
+    position="sidebar",
+)
+
+page.run()

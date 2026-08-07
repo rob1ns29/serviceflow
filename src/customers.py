@@ -1,0 +1,77 @@
+"""Funktionen zur Verwaltung von Kunden."""
+
+from __future__ import annotations
+
+from src.database import get_connection
+
+
+def add_customer(
+    first_name: str,
+    last_name: str,
+    phone: str = "",
+    email: str = "",
+    address: str = "",
+    notes: str = "",
+) -> int:
+    """Speichert einen neuen Kunden und gibt dessen ID zurueck."""
+    cleaned_first_name = first_name.strip()
+    cleaned_last_name = last_name.strip()
+
+    if not cleaned_first_name:
+        raise ValueError("Der Vorname ist ein Pflichtfeld.")
+
+    if not cleaned_last_name:
+        raise ValueError("Der Nachname ist ein Pflichtfeld.")
+
+    with get_connection() as connection:
+        cursor = connection.execute(
+            """
+            INSERT INTO customers (
+                first_name,
+                last_name,
+                phone,
+                email,
+                address,
+                notes
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                cleaned_first_name,
+                cleaned_last_name,
+                phone.strip(),
+                email.strip(),
+                address.strip(),
+                notes.strip(),
+            ),
+        )
+
+    return int(cursor.lastrowid)
+
+
+def get_customers(search_term: str = "") -> list[dict[str, object]]:
+    """Gibt Kunden alphabetisch sortiert zurueck."""
+    cleaned_search_term = search_term.strip()
+
+    query = """
+        SELECT id, first_name, last_name, phone, email, address, notes
+        FROM customers
+    """
+    parameters: tuple[str, ...] = ()
+
+    if cleaned_search_term:
+        search_pattern = f"%{cleaned_search_term}%"
+        query += """
+            WHERE first_name LIKE ?
+               OR last_name LIKE ?
+               OR phone LIKE ?
+               OR email LIKE ?
+        """
+        parameters = (search_pattern,) * 4
+
+    query += " ORDER BY last_name, first_name"
+
+    with get_connection() as connection:
+        rows = connection.execute(query, parameters).fetchall()
+
+    return [dict(row) for row in rows]
