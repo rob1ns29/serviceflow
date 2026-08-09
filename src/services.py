@@ -18,13 +18,13 @@ DATABASE_BILLING_TYPE_ALIASES = {
 }
 
 
-def add_service(
+def _clean_service_details(
     name: str,
     description: str,
     standard_price: float,
     billing_type: str,
-) -> int:
-    """Speichert eine neue Dienstleistung und gibt deren ID zurück."""
+) -> tuple[str, str, float, str]:
+    """Prüft und bereinigt Dienstleistungsdaten."""
     cleaned_name = name.strip()
     cleaned_description = description.strip()
     cleaned_billing_type = billing_type.strip()
@@ -43,6 +43,28 @@ def add_service(
         cleaned_billing_type,
     )
 
+    return (
+        cleaned_name,
+        cleaned_description,
+        standard_price,
+        database_billing_type,
+    )
+
+
+def add_service(
+    name: str,
+    description: str,
+    standard_price: float,
+    billing_type: str,
+) -> int:
+    """Speichert eine neue Dienstleistung und gibt deren ID zurück."""
+    service_details = _clean_service_details(
+        name,
+        description,
+        standard_price,
+        billing_type,
+    )
+
     try:
         with get_connection() as connection:
             cursor = connection.execute(
@@ -55,12 +77,7 @@ def add_service(
                 )
                 VALUES (?, ?, ?, ?)
                 """,
-                (
-                    cleaned_name,
-                    cleaned_description,
-                    standard_price,
-                    database_billing_type,
-                ),
+                service_details,
             )
     except sqlite3.IntegrityError as error:
         raise ValueError(
@@ -88,3 +105,64 @@ def get_services() -> list[dict[str, object]]:
             service["billing_type"] = "Preis nach Fläche"
 
     return services
+
+
+def update_service(
+    service_id: int,
+    name: str,
+    description: str,
+    standard_price: float,
+    billing_type: str,
+) -> None:
+    """Aktualisiert die Daten einer vorhandenen Dienstleistung."""
+    if service_id <= 0:
+        raise ValueError("Die Dienstleistung ist nicht gültig.")
+
+    service_details = _clean_service_details(
+        name,
+        description,
+        standard_price,
+        billing_type,
+    )
+
+    try:
+        with get_connection() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE services
+                SET
+                    name = ?,
+                    description = ?,
+                    standard_price = ?,
+                    billing_type = ?
+                WHERE id = ?
+                """,
+                (*service_details, service_id),
+            )
+    except sqlite3.IntegrityError as error:
+        raise ValueError(
+            "Eine Dienstleistung mit diesem Namen existiert bereits."
+        ) from error
+
+    if cursor.rowcount == 0:
+        raise ValueError("Die Dienstleistung wurde nicht gefunden.")
+
+
+def delete_service(service_id: int) -> None:
+    """Löscht eine Dienstleistung ohne zugehörige Aufträge."""
+    if service_id <= 0:
+        raise ValueError("Die Dienstleistung ist nicht gültig.")
+
+    try:
+        with get_connection() as connection:
+            cursor = connection.execute(
+                "DELETE FROM services WHERE id = ?",
+                (service_id,),
+            )
+    except sqlite3.IntegrityError as error:
+        raise ValueError(
+            "Die Dienstleistung kann nicht gelöscht werden, weil Aufträge vorhanden sind."
+        ) from error
+
+    if cursor.rowcount == 0:
+        raise ValueError("Die Dienstleistung wurde nicht gefunden.")

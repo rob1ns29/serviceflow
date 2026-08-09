@@ -1,4 +1,4 @@
-"""Tests fuer die Dienstleistungsverwaltung."""
+"""Tests für die Dienstleistungsverwaltung."""
 
 from __future__ import annotations
 
@@ -7,14 +7,19 @@ import unittest
 from pathlib import Path
 
 from src import database
-from src.services import add_service, get_services
+from src.services import (
+    add_service,
+    delete_service,
+    get_services,
+    update_service,
+)
 
 
 class ServiceTests(unittest.TestCase):
-    """Prueft das Speichern und Auslesen von Dienstleistungen."""
+    """Prüft das Speichern, Bearbeiten und Löschen von Dienstleistungen."""
 
     def setUp(self) -> None:
-        """Verwendet fuer jeden Test eine temporaere Datenbank."""
+        """Verwendet für jeden Test eine temporäre Datenbank."""
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.original_database_path = database.DATABASE_PATH
         database.DATABASE_PATH = (
@@ -30,7 +35,7 @@ class ServiceTests(unittest.TestCase):
     def test_add_service_saves_service(self) -> None:
         """Eine Dienstleistung wird in der Datenbank gespeichert."""
         service_id = add_service(
-            name="Rasen maehen",
+            name="Rasen mähen",
             description="Rasen schneiden und Kanten nacharbeiten.",
             standard_price=45.0,
             billing_type="Festpreis",
@@ -42,15 +47,51 @@ class ServiceTests(unittest.TestCase):
                 (service_id,),
             ).fetchone()
 
-        self.assertEqual(service["name"], "Rasen maehen")
+        self.assertEqual(service["name"], "Rasen mähen")
         self.assertEqual(service["standard_price"], 45.0)
         self.assertEqual(service["billing_type"], "Festpreis")
+
+    def test_update_service_changes_service_details(self) -> None:
+        """Die Bearbeitung speichert geänderte Daten."""
+        service_id = add_service(
+            name="Rasen mähen",
+            description="",
+            standard_price=45.0,
+            billing_type="Festpreis",
+        )
+
+        update_service(
+            service_id=service_id,
+            name="Gartenpflege",
+            description="Regelmäßige Gartenpflege.",
+            standard_price=60.0,
+            billing_type="Stundenpreis",
+        )
+
+        service = get_services()[0]
+
+        self.assertEqual(service["name"], "Gartenpflege")
+        self.assertEqual(service["standard_price"], 60.0)
+        self.assertEqual(service["billing_type"], "Stundenpreis")
+
+    def test_delete_service_removes_service(self) -> None:
+        """Eine Dienstleistung ohne Aufträge wird gelöscht."""
+        service_id = add_service(
+            name="Rasen mähen",
+            description="",
+            standard_price=45.0,
+            billing_type="Festpreis",
+        )
+
+        delete_service(service_id)
+
+        self.assertEqual(get_services(), [])
 
     def test_add_service_rejects_negative_price(self) -> None:
         """Ein negativer Preis wird abgelehnt."""
         with self.assertRaises(ValueError):
             add_service(
-                name="Rasen maehen",
+                name="Rasen mähen",
                 description="",
                 standard_price=-1.0,
                 billing_type="Festpreis",
