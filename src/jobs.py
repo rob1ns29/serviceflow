@@ -22,20 +22,18 @@ PAYMENT_STATUSES = (
 )
 
 
-def add_job(
+def _validate_job_data(
     customer_id: int,
     service_id: int,
     job_date: str,
     price: float,
     status: str,
     payment_status: str,
-    description: str = "",
-    start_time: str = "",
-    estimated_duration_minutes: int | None = None,
-    notes: str = "",
-    amount_paid: float = 0.0,
-) -> int:
-    """Speichert einen Auftrag und gibt dessen ID zurück."""
+    start_time: str,
+    estimated_duration_minutes: int | None,
+    amount_paid: float,
+) -> tuple[str, str, str, str]:
+    """Prüft Auftragsdaten und gibt bereinigte Werte zurück."""
     cleaned_status = status.strip()
     cleaned_payment_status = payment_status.strip()
     cleaned_job_date = job_date.strip()
@@ -84,6 +82,45 @@ def add_job(
 
     if cleaned_payment_status == "Bezahlt" and amount_paid != price:
         raise ValueError("Bei bezahltem Auftrag muss der volle Preis erfasst werden.")
+
+    return (
+        cleaned_status,
+        cleaned_payment_status,
+        cleaned_job_date,
+        cleaned_start_time,
+    )
+
+
+def add_job(
+    customer_id: int,
+    service_id: int,
+    job_date: str,
+    price: float,
+    status: str,
+    payment_status: str,
+    description: str = "",
+    start_time: str = "",
+    estimated_duration_minutes: int | None = None,
+    notes: str = "",
+    amount_paid: float = 0.0,
+) -> int:
+    """Speichert einen Auftrag und gibt dessen ID zurück."""
+    (
+        cleaned_status,
+        cleaned_payment_status,
+        cleaned_job_date,
+        cleaned_start_time,
+    ) = _validate_job_data(
+        customer_id,
+        service_id,
+        job_date,
+        price,
+        status,
+        payment_status,
+        start_time,
+        estimated_duration_minutes,
+        amount_paid,
+    )
 
     try:
         with get_connection() as connection:
@@ -136,6 +173,8 @@ def get_jobs(status: str = "") -> list[dict[str, object]]:
     query = """
         SELECT
             jobs.id,
+            jobs.customer_id,
+            jobs.service_id,
             jobs.description,
             jobs.job_date,
             jobs.start_time,
@@ -164,6 +203,85 @@ def get_jobs(status: str = "") -> list[dict[str, object]]:
 
     return [dict(row) for row in rows]
 
+
+def update_job(
+    job_id: int,
+    customer_id: int,
+    service_id: int,
+    job_date: str,
+    price: float,
+    status: str,
+    payment_status: str,
+    description: str = "",
+    start_time: str = "",
+    estimated_duration_minutes: int | None = None,
+    notes: str = "",
+    amount_paid: float = 0.0,
+) -> None:
+    """Aktualisiert die Daten eines vorhandenen Auftrags."""
+    if job_id <= 0:
+        raise ValueError("Der Auftrag ist nicht gültig.")
+
+    (
+        cleaned_status,
+        cleaned_payment_status,
+        cleaned_job_date,
+        cleaned_start_time,
+    ) = _validate_job_data(
+        customer_id,
+        service_id,
+        job_date,
+        price,
+        status,
+        payment_status,
+        start_time,
+        estimated_duration_minutes,
+        amount_paid,
+    )
+
+    try:
+        with get_connection() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE jobs
+                SET
+                    customer_id = ?,
+                    service_id = ?,
+                    description = ?,
+                    job_date = ?,
+                    start_time = ?,
+                    estimated_duration_minutes = ?,
+                    price = ?,
+                    amount_paid = ?,
+                    status = ?,
+                    payment_status = ?,
+                    notes = ?
+                WHERE id = ?
+                """,
+                (
+                    customer_id,
+                    service_id,
+                    description.strip(),
+                    cleaned_job_date,
+                    cleaned_start_time or None,
+                    estimated_duration_minutes,
+                    price,
+                    amount_paid,
+                    cleaned_status,
+                    cleaned_payment_status,
+                    notes.strip(),
+                    job_id,
+                ),
+            )
+    except sqlite3.IntegrityError as error:
+        raise ValueError(
+            "Der ausgewählte Kunde oder die Dienstleistung existiert nicht."
+        ) from error
+
+    if cursor.rowcount == 0:
+        raise ValueError("Der Auftrag wurde nicht gefunden.")
+
+
 def delete_job(job_id: int) -> None:
     """Löscht einen Auftrag."""
     if job_id <= 0:
@@ -177,4 +295,3 @@ def delete_job(job_id: int) -> None:
 
     if cursor.rowcount == 0:
         raise ValueError("Der Auftrag wurde nicht gefunden.")
-

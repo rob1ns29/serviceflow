@@ -8,12 +8,12 @@ from pathlib import Path
 
 from src import database
 from src.customers import add_customer
-from src.jobs import add_job, delete_job, get_jobs
+from src.jobs import add_job, delete_job, get_jobs, update_job
 from src.services import add_service
 
 
 class JobTests(unittest.TestCase):
-    """Prüft das Speichern, Auslesen, Löschen und Validieren von Aufträgen."""
+    """Prüft das Speichern, Bearbeiten, Auslesen und Löschen von Aufträgen."""
 
     def setUp(self) -> None:
         """Verwendet für jeden Test eine temporäre Datenbank."""
@@ -68,6 +68,39 @@ class JobTests(unittest.TestCase):
         self.assertEqual(job["price"], 45.0)
         self.assertEqual(job["status"], "Geplant")
         self.assertEqual(job["payment_status"], "Offen")
+
+    def test_update_job_changes_job_details(self) -> None:
+        """Die Bearbeitung speichert geänderte Auftragsdaten."""
+        job_id = add_job(
+            customer_id=self.customer_id,
+            service_id=self.service_id,
+            job_date="2026-08-10",
+            price=45.0,
+            status="Geplant",
+            payment_status="Offen",
+        )
+
+        update_job(
+            job_id=job_id,
+            customer_id=self.customer_id,
+            service_id=self.service_id,
+            job_date="2026-08-11",
+            start_time="10:00",
+            estimated_duration_minutes=90,
+            price=60.0,
+            status="In Bearbeitung",
+            payment_status="Teilweise bezahlt",
+            amount_paid=20.0,
+            description="Zusätzliche Gartenpflege",
+            notes="Bitte am Tor klingeln.",
+        )
+
+        job = get_jobs("In Bearbeitung")[0]
+
+        self.assertEqual(job["job_date"], "2026-08-11")
+        self.assertEqual(job["price"], 60.0)
+        self.assertEqual(job["amount_paid"], 20.0)
+        self.assertEqual(job["description"], "Zusätzliche Gartenpflege")
 
     def test_get_jobs_filters_and_includes_names(self) -> None:
         """Aufträge enthalten Kunden- und Dienstleistungsnamen."""
