@@ -34,6 +34,11 @@ page = st.navigation(
             title="Auftraege",
             icon=":material/event_note:",
         ),
+        st.Page(
+            "app_pages/finances.py",
+            title="Einnahmen und Kosten",
+            icon=":material/account_balance_wallet:",
+        ),
     ],
     position="sidebar",
 )
