@@ -39,6 +39,11 @@ page = st.navigation(
             title="Einnahmen und Kosten",
             icon=":material/account_balance_wallet:",
         ),
+        st.Page(
+            "app_pages/analytics.py",
+            title="Auswertungen",
+            icon=":material/analytics:",
+        ),
     ],
     position="sidebar",
 )

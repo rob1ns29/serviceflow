@@ -8,7 +8,10 @@ from datetime import date
 from pathlib import Path
 
 from src import database
-from src.analytics import get_dashboard_metrics
+from src.analytics import (
+    get_dashboard_metrics,
+    get_monthly_financial_overview,
+)
 from src.customers import add_customer
 from src.finances import add_additional_income, add_expense
 from src.jobs import add_job
@@ -83,6 +86,56 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(metrics["monthly_revenue"], 65.0)
         self.assertEqual(metrics["monthly_expenses"], 15.0)
         self.assertEqual(metrics["monthly_profit"], 50.0)
+
+    def test_get_monthly_financial_overview_groups_values_by_month(self) -> None:
+        """Die Finanzübersicht fasst Umsatz, Kosten und Gewinn je Monat zusammen."""
+        add_job(
+            customer_id=self.customer_id,
+            service_id=self.service_id,
+            job_date="2026-08-10",
+            price=100.0,
+            status="Erledigt",
+            payment_status="Bezahlt",
+            amount_paid=100.0,
+        )
+        add_job(
+            customer_id=self.customer_id,
+            service_id=self.service_id,
+            job_date="2026-09-10",
+            price=50.0,
+            status="Erledigt",
+            payment_status="Bezahlt",
+            amount_paid=50.0,
+        )
+        add_additional_income(
+            description="Materialverkauf",
+            amount=20.0,
+            income_date="2026-08-10",
+        )
+        add_expense(
+            description="Benzin",
+            category="Fahrtkosten",
+            amount=30.0,
+            expense_date="2026-08-10",
+        )
+        add_expense(
+            description="Werbung",
+            category="Werbung",
+            amount=10.0,
+            expense_date="2026-09-10",
+        )
+
+        overview = get_monthly_financial_overview()
+
+        self.assertEqual(len(overview), 2)
+        self.assertEqual(overview[0]["month"], "2026-08")
+        self.assertEqual(overview[0]["revenue"], 120.0)
+        self.assertEqual(overview[0]["expenses"], 30.0)
+        self.assertEqual(overview[0]["profit"], 90.0)
+        self.assertEqual(overview[1]["month"], "2026-09")
+        self.assertEqual(overview[1]["revenue"], 50.0)
+        self.assertEqual(overview[1]["expenses"], 10.0)
+        self.assertEqual(overview[1]["profit"], 40.0)
 
 
 if __name__ == "__main__":
