@@ -163,3 +163,18 @@ def get_jobs(status: str = "") -> list[dict[str, object]]:
         rows = connection.execute(query, parameters).fetchall()
 
     return [dict(row) for row in rows]
+
+def delete_job(job_id: int) -> None:
+    """Löscht einen Auftrag."""
+    if job_id <= 0:
+        raise ValueError("Der Auftrag ist nicht gültig.")
+
+    with get_connection() as connection:
+        cursor = connection.execute(
+            "DELETE FROM jobs WHERE id = ?",
+            (job_id,),
+        )
+
+    if cursor.rowcount == 0:
+        raise ValueError("Der Auftrag wurde nicht gefunden.")
+

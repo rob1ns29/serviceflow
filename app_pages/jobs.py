@@ -7,7 +7,13 @@ from datetime import time
 import streamlit as st
 
 from src.customers import get_customers
-from src.jobs import JOB_STATUSES, PAYMENT_STATUSES, add_job, get_jobs
+from src.jobs import (
+    JOB_STATUSES,
+    PAYMENT_STATUSES,
+    add_job,
+    delete_job,
+    get_jobs,
+)
 from src.services import get_services
 
 st.title("Aufträge")
@@ -86,6 +92,45 @@ else:
             st.error(str(error))
         else:
             st.success("Auftrag wurde gespeichert.")
+
+st.subheader("Auftrag löschen")
+
+all_jobs = get_jobs()
+
+if all_jobs:
+    job_options = {
+        job["id"]: (
+            f"{job['job_date']} - {job['customer_name']} - {job['service_name']}"
+        )
+        for job in all_jobs
+    }
+
+    with st.form("delete_job_form", border=True):
+        job_id = st.selectbox(
+            "Auftrag auswählen",
+            options=list(job_options),
+            format_func=lambda option: job_options[option],
+        )
+        deletion_confirmed = st.checkbox(
+            "Ich bestätige, dass dieser Auftrag gelöscht werden soll."
+        )
+        delete_submitted = st.form_submit_button(
+            "Auftrag löschen",
+            type="secondary",
+        )
+
+    if delete_submitted:
+        if not deletion_confirmed:
+            st.warning("Bestätige die Löschung mit dem Kontrollkästchen.")
+        else:
+            try:
+                delete_job(job_id)
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                st.success("Auftrag wurde gelöscht.")
+else:
+    st.caption("Noch keine Aufträge zum Löschen vorhanden.")
 
 st.subheader("Auftragsübersicht")
 

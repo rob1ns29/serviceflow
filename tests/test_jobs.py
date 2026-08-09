@@ -1,4 +1,4 @@
-"""Tests fuer die Auftragsverwaltung."""
+"""Tests für die Auftragsverwaltung."""
 
 from __future__ import annotations
 
@@ -8,15 +8,15 @@ from pathlib import Path
 
 from src import database
 from src.customers import add_customer
-from src.jobs import add_job, get_jobs
+from src.jobs import add_job, delete_job, get_jobs
 from src.services import add_service
 
 
 class JobTests(unittest.TestCase):
-    """Prueft das Speichern, Auslesen und Validieren von Auftraegen."""
+    """Prüft das Speichern, Auslesen, Löschen und Validieren von Aufträgen."""
 
     def setUp(self) -> None:
-        """Verwendet fuer jeden Test eine temporaere Datenbank."""
+        """Verwendet für jeden Test eine temporäre Datenbank."""
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.original_database_path = database.DATABASE_PATH
         database.DATABASE_PATH = (
@@ -29,7 +29,7 @@ class JobTests(unittest.TestCase):
             last_name="Mustermann",
         )
         self.service_id = add_service(
-            name="Rasen maehen",
+            name="Rasen mähen",
             description="",
             standard_price=45.0,
             billing_type="Festpreis",
@@ -70,7 +70,7 @@ class JobTests(unittest.TestCase):
         self.assertEqual(job["payment_status"], "Offen")
 
     def test_get_jobs_filters_and_includes_names(self) -> None:
-        """Auftraege enthalten Kunden- und Dienstleistungsnamen."""
+        """Aufträge enthalten Kunden- und Dienstleistungsnamen."""
         add_job(
             customer_id=self.customer_id,
             service_id=self.service_id,
@@ -85,11 +85,26 @@ class JobTests(unittest.TestCase):
 
         self.assertEqual(len(jobs), 1)
         self.assertEqual(jobs[0]["customer_name"], "Max Mustermann")
-        self.assertEqual(jobs[0]["service_name"], "Rasen maehen")
+        self.assertEqual(jobs[0]["service_name"], "Rasen mähen")
         self.assertEqual(jobs[0]["payment_status"], "Bezahlt")
 
+    def test_delete_job_removes_job(self) -> None:
+        """Ein Auftrag wird gelöscht."""
+        job_id = add_job(
+            customer_id=self.customer_id,
+            service_id=self.service_id,
+            job_date="2026-08-10",
+            price=45.0,
+            status="Geplant",
+            payment_status="Offen",
+        )
+
+        delete_job(job_id)
+
+        self.assertEqual(get_jobs(), [])
+
     def test_add_job_requires_full_payment_for_paid_status(self) -> None:
-        """Ein bezahlter Auftrag braucht den vollstaendigen Betrag."""
+        """Ein bezahlter Auftrag braucht den vollständigen Betrag."""
         with self.assertRaises(ValueError):
             add_job(
                 customer_id=self.customer_id,
