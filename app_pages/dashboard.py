@@ -8,7 +8,7 @@ st.title("Dashboard")
 
 metrics = get_dashboard_metrics()
 
-st.subheader("Auftraege und Kunden")
+st.subheader("Aufträge und Kunden")
 
 with st.container(horizontal=True):
     st.metric(
@@ -17,17 +17,17 @@ with st.container(horizontal=True):
         border=True,
     )
     st.metric(
-        "Offene Auftraege",
+        "Offene Aufträge",
         metrics["open_job_count"],
         border=True,
     )
     st.metric(
-        "Erledigte Auftraege",
+        "Erledigte Aufträge",
         metrics["completed_job_count"],
         border=True,
     )
     st.metric(
-        "Unbezahlte Betraege",
+        "Unbezahlte Beträge",
         f"{metrics['unpaid_amount']:.2f} EUR",
         border=True,
     )
@@ -46,7 +46,7 @@ with st.container(horizontal=True):
         border=True,
     )
     st.metric(
-        "Geschaetzter Gewinn",
+        "Geschätzter Gewinn",
         f"{metrics['monthly_profit']:.2f} EUR",
         border=True,
     )

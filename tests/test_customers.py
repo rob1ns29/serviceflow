@@ -1,58 +1,85 @@
-"""Kundenseite der ServiceFlow-Anwendung."""
+"""Tests fuer die Kundenverwaltung."""
 
-import streamlit as st
+from __future__ import annotations
 
-from src.customers import add_customer, get_customers
+import tempfile
+import unittest
+from pathlib import Path
 
-st.title("Kunden")
+from src import database
+from src.customers import add_customer, delete_customer, get_customers
 
-with st.form("customer_form", border=True):
-    st.subheader("Neuen Kunden anlegen")
 
-    first_name = st.text_input("Vorname")
-    last_name = st.text_input("Nachname")
-    phone = st.text_input("Telefonnummer")
-    email = st.text_input("E-Mail-Adresse")
-    address = st.text_area("Adresse")
-    notes = st.text_area("Notizen")
+class CustomerTests(unittest.TestCase):
+    """Prueft das Speichern, Suchen, Loeschen und Validieren von Kunden."""
 
-    submitted = st.form_submit_button("Kunden speichern", type="primary")
-
-if submitted:
-    try:
-        add_customer(
-            first_name=first_name,
-            last_name=last_name,
-            phone=phone,
-            email=email,
-            address=address,
-            notes=notes,
+    def setUp(self) -> None:
+        """Verwendet fuer jeden Test eine temporaere Datenbank."""
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.original_database_path = database.DATABASE_PATH
+        database.DATABASE_PATH = (
+            Path(self.temporary_directory.name) / "serviceflow.db"
         )
-    except ValueError as error:
-        st.error(str(error))
-    else:
-        st.success("Kunde wurde gespeichert.")
+        database.initialize_database()
 
-st.divider()
-st.subheader("Kundenübersicht")
+    def tearDown(self) -> None:
+        """Stellt den normalen Datenbankpfad wieder her."""
+        database.DATABASE_PATH = self.original_database_path
+        self.temporary_directory.cleanup()
 
-search_term = st.text_input(
-    "Kunden suchen",
-    placeholder="Name, Telefonnummer oder E-Mail",
-)
+    def test_add_customer_saves_customer(self) -> None:
+        """Ein vollstaendiger Kunde wird in der Datenbank gespeichert."""
+        customer_id = add_customer(
+            first_name="Max",
+            last_name="Mustermann",
+            phone="0123456789",
+            email="max@example.com",
+        )
 
-customers = get_customers(search_term)
+        with database.get_connection() as connection:
+            customer = connection.execute(
+                "SELECT first_name, last_name, email FROM customers WHERE id = ?",
+                (customer_id,),
+            ).fetchone()
 
-if customers:
-    customer_rows = [
-        {
-            "Name": f"{customer['first_name']} {customer['last_name']}",
-            "Telefon": customer["phone"],
-            "E-Mail": customer["email"],
-            "Adresse": customer["address"],
-        }
-        for customer in customers
-    ]
-    st.dataframe(customer_rows, hide_index=True)
-else:
-    st.info("Keine passenden Kunden gefunden.")
+        self.assertEqual(customer["first_name"], "Max")
+        self.assertEqual(customer["last_name"], "Mustermann")
+        self.assertEqual(customer["email"], "max@example.com")
+
+    def test_add_customer_requires_first_name(self) -> None:
+        """Ein Kunde ohne Vorname wird abgelehnt."""
+        with self.assertRaises(ValueError):
+            add_customer(first_name="", last_name="Mustermann")
+
+    def test_get_customers_filters_results(self) -> None:
+        """Die Suche liefert nur passende Kunden zurueck."""
+        add_customer(
+            first_name="Max",
+            last_name="Mustermann",
+            email="max@example.com",
+        )
+        add_customer(
+            first_name="Erika",
+            last_name="Musterfrau",
+            email="erika@example.com",
+        )
+
+        customers = get_customers("max@example.com")
+
+        self.assertEqual(len(customers), 1)
+        self.assertEqual(customers[0]["first_name"], "Max")
+
+    def test_delete_customer_removes_customer(self) -> None:
+        """Ein Kunde ohne Auftraege wird geloescht."""
+        customer_id = add_customer(
+            first_name="Max",
+            last_name="Mustermann",
+        )
+
+        delete_customer(customer_id)
+
+        self.assertEqual(get_customers(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

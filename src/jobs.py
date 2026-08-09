@@ -1,4 +1,4 @@
-"""Funktionen zur Verwaltung von Auftraegen."""
+"""Funktionen zur Verwaltung von Aufträgen."""
 
 from __future__ import annotations
 
@@ -35,17 +35,17 @@ def add_job(
     notes: str = "",
     amount_paid: float = 0.0,
 ) -> int:
-    """Speichert einen Auftrag und gibt dessen ID zurueck."""
+    """Speichert einen Auftrag und gibt dessen ID zurück."""
     cleaned_status = status.strip()
     cleaned_payment_status = payment_status.strip()
     cleaned_job_date = job_date.strip()
     cleaned_start_time = start_time.strip()
 
     if customer_id <= 0:
-        raise ValueError("Ein gueltiger Kunde muss ausgewaehlt werden.")
+        raise ValueError("Ein gültiger Kunde muss ausgewählt werden.")
 
     if service_id <= 0:
-        raise ValueError("Eine gueltige Dienstleistung muss ausgewaehlt werden.")
+        raise ValueError("Eine gültige Dienstleistung muss ausgewählt werden.")
 
     try:
         date.fromisoformat(cleaned_job_date)
@@ -59,7 +59,7 @@ def add_job(
             raise ValueError("Die Startzeit muss im Format HH:MM vorliegen.") from error
 
     if estimated_duration_minutes is not None and estimated_duration_minutes <= 0:
-        raise ValueError("Die geschaetzte Dauer muss groesser als null sein.")
+        raise ValueError("Die geschätzte Dauer muss größer als null sein.")
 
     if price < 0:
         raise ValueError("Der Preis darf nicht negativ sein.")
@@ -68,10 +68,10 @@ def add_job(
         raise ValueError("Der bezahlte Betrag muss zwischen null und dem Preis liegen.")
 
     if cleaned_status not in JOB_STATUSES:
-        raise ValueError("Der Auftragsstatus ist nicht gueltig.")
+        raise ValueError("Der Auftragsstatus ist nicht gültig.")
 
     if cleaned_payment_status not in PAYMENT_STATUSES:
-        raise ValueError("Der Zahlungsstatus ist nicht gueltig.")
+        raise ValueError("Der Zahlungsstatus ist nicht gültig.")
 
     if cleaned_payment_status == "Offen" and amount_paid != 0:
         raise ValueError("Bei offenem Zahlungsstatus muss der bezahlte Betrag null sein.")
@@ -120,18 +120,18 @@ def add_job(
             )
     except sqlite3.IntegrityError as error:
         raise ValueError(
-            "Der ausgewaehlte Kunde oder die Dienstleistung existiert nicht."
+            "Der ausgewählte Kunde oder die Dienstleistung existiert nicht."
         ) from error
 
     return int(cursor.lastrowid)
 
 
 def get_jobs(status: str = "") -> list[dict[str, object]]:
-    """Gibt Auftraege mit Kunden- und Dienstleistungsnamen zurueck."""
+    """Gibt Aufträge mit Kunden- und Dienstleistungsnamen zurück."""
     cleaned_status = status.strip()
 
     if cleaned_status and cleaned_status not in JOB_STATUSES:
-        raise ValueError("Der Auftragsstatus ist nicht gueltig.")
+        raise ValueError("Der Auftragsstatus ist nicht gültig.")
 
     query = """
         SELECT

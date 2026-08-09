@@ -39,7 +39,7 @@ with expenses_tab:
         )
         expense_date = st.date_input("Datum")
         selected_job = st.selectbox(
-            "Zugehoeriger Auftrag",
+            "Zugehöriger Auftrag",
             options=list(job_options),
         )
 
@@ -61,7 +61,7 @@ with expenses_tab:
 
 with income_tab:
     with st.form("income_form", border=True):
-        st.subheader("Zusaetzliche Einnahme erfassen")
+        st.subheader("Zusätzliche Einnahme erfassen")
 
         description = st.text_input("Beschreibung")
         amount = st.number_input(
@@ -88,8 +88,7 @@ with income_tab:
         else:
             st.success("Einnahme wurde gespeichert.")
 
-st.divider()
-st.subheader("Kostenuebersicht")
+st.subheader("Kostenübersicht")
 
 expenses = get_expenses()
 
@@ -108,7 +107,7 @@ if expenses:
 else:
     st.info("Noch keine Kosten vorhanden.")
 
-st.subheader("Zusaetzliche Einnahmen")
+st.subheader("Zusätzliche Einnahmen")
 
 additional_incomes = get_additional_incomes()
 
@@ -123,4 +122,4 @@ if additional_incomes:
     ]
     st.dataframe(income_rows, hide_index=True)
 else:
-    st.info("Noch keine zusaetzlichen Einnahmen vorhanden.")
+    st.info("Noch keine zusätzlichen Einnahmen vorhanden.")

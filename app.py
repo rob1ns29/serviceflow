@@ -31,7 +31,7 @@ page = st.navigation(
         ),
         st.Page(
             "app_pages/jobs.py",
-            title="Auftraege",
+            title="Aufträge",
             icon=":material/event_note:",
         ),
         st.Page(

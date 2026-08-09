@@ -10,7 +10,7 @@ from src.customers import get_customers
 from src.jobs import JOB_STATUSES, PAYMENT_STATUSES, add_job, get_jobs
 from src.services import get_services
 
-st.title("Auftraege")
+st.title("Aufträge")
 
 customers = get_customers()
 services = get_services()
@@ -46,7 +46,7 @@ else:
         job_date = st.date_input("Datum")
         start_time = st.time_input("Startzeit", value=time(9, 0))
         estimated_duration_minutes = st.number_input(
-            "Geschaetzte Dauer in Minuten",
+            "Geschätzte Dauer in Minuten",
             min_value=15,
             value=60,
             step=15,
@@ -87,8 +87,7 @@ else:
         else:
             st.success("Auftrag wurde gespeichert.")
 
-st.divider()
-st.subheader("Auftragsuebersicht")
+st.subheader("Auftragsübersicht")
 
 status_filter = st.selectbox(
     "Nach Status filtern",
@@ -113,4 +112,4 @@ if jobs:
     ]
     st.dataframe(job_rows, hide_index=True)
 else:
-    st.info("Keine passenden Auftraege gefunden.")
+    st.info("Keine passenden Aufträge gefunden.")

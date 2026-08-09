@@ -23,7 +23,7 @@ def add_expense(
     expense_date: str,
     job_id: int | None = None,
 ) -> int:
-    """Speichert eine Ausgabe und gibt deren ID zurueck."""
+    """Speichert eine Ausgabe und gibt deren ID zurück."""
     cleaned_description = description.strip()
     cleaned_category = category.strip()
     cleaned_expense_date = expense_date.strip()
@@ -32,7 +32,7 @@ def add_expense(
         raise ValueError("Die Beschreibung ist ein Pflichtfeld.")
 
     if cleaned_category not in EXPENSE_CATEGORIES:
-        raise ValueError("Die Kostenkategorie ist nicht gueltig.")
+        raise ValueError("Die Kostenkategorie ist nicht gültig.")
 
     if amount < 0:
         raise ValueError("Der Betrag darf nicht negativ sein.")
@@ -43,7 +43,7 @@ def add_expense(
         raise ValueError("Das Datum muss im Format JJJJ-MM-TT vorliegen.") from error
 
     if job_id is not None and job_id <= 0:
-        raise ValueError("Der zugehoerige Auftrag ist nicht gueltig.")
+        raise ValueError("Der zugehörige Auftrag ist nicht gültig.")
 
     try:
         with get_connection() as connection:
@@ -67,7 +67,7 @@ def add_expense(
                 ),
             )
     except sqlite3.IntegrityError as error:
-        raise ValueError("Der zugehoerige Auftrag existiert nicht.") from error
+        raise ValueError("Der zugehörige Auftrag existiert nicht.") from error
 
     return int(cursor.lastrowid)
 
@@ -77,7 +77,7 @@ def add_additional_income(
     amount: float,
     income_date: str,
 ) -> int:
-    """Speichert eine zusaetzliche Einnahme und gibt deren ID zurueck."""
+    """Speichert eine zusätzliche Einnahme und gibt deren ID zurück."""
     cleaned_description = description.strip()
     cleaned_income_date = income_date.strip()
 
@@ -113,7 +113,7 @@ def add_additional_income(
 
 
 def get_expenses() -> list[dict[str, object]]:
-    """Gibt Kosten absteigend nach Datum zurueck."""
+    """Gibt Kosten absteigend nach Datum zurück."""
     with get_connection() as connection:
         rows = connection.execute(
             """
@@ -127,7 +127,7 @@ def get_expenses() -> list[dict[str, object]]:
 
 
 def get_additional_incomes() -> list[dict[str, object]]:
-    """Gibt zusaetzliche Einnahmen absteigend nach Datum zurueck."""
+    """Gibt zusätzliche Einnahmen absteigend nach Datum zurück."""
     with get_connection() as connection:
         rows = connection.execute(
             """

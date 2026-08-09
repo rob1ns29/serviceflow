@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sqlite3
+
 from src.database import get_connection
 
 
@@ -13,7 +15,7 @@ def add_customer(
     address: str = "",
     notes: str = "",
 ) -> int:
-    """Speichert einen neuen Kunden und gibt dessen ID zurueck."""
+    """Speichert einen neuen Kunden und gibt dessen ID zurück."""
     cleaned_first_name = first_name.strip()
     cleaned_last_name = last_name.strip()
 
@@ -50,7 +52,7 @@ def add_customer(
 
 
 def get_customers(search_term: str = "") -> list[dict[str, object]]:
-    """Gibt Kunden alphabetisch sortiert zurueck."""
+    """Gibt Kunden alphabetisch sortiert zurück."""
     cleaned_search_term = search_term.strip()
 
     query = """
@@ -75,3 +77,23 @@ def get_customers(search_term: str = "") -> list[dict[str, object]]:
         rows = connection.execute(query, parameters).fetchall()
 
     return [dict(row) for row in rows]
+
+
+def delete_customer(customer_id: int) -> None:
+    """Löscht einen Kunden ohne zugehörige Aufträge."""
+    if customer_id <= 0:
+        raise ValueError("Der Kunde ist nicht gültig.")
+
+    try:
+        with get_connection() as connection:
+            cursor = connection.execute(
+                "DELETE FROM customers WHERE id = ?",
+                (customer_id,),
+            )
+    except sqlite3.IntegrityError as error:
+        raise ValueError(
+            "Der Kunde kann nicht gelöscht werden, weil Aufträge vorhanden sind."
+        ) from error
+
+    if cursor.rowcount == 0:
+        raise ValueError("Der Kunde wurde nicht gefunden.")

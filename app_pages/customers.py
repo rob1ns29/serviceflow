@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from src.customers import add_customer, get_customers
+from src.customers import add_customer, delete_customer, get_customers
 
 st.title("Kunden")
 
@@ -33,7 +33,43 @@ if submitted:
     else:
         st.success("Kunde wurde gespeichert.")
 
-st.divider()
+st.subheader("Kunde löschen")
+
+customers_for_deletion = get_customers()
+
+if customers_for_deletion:
+    customer_options = {
+        customer["id"]: f"{customer['first_name']} {customer['last_name']}"
+        for customer in customers_for_deletion
+    }
+
+    with st.form("delete_customer_form", border=True):
+        customer_id = st.selectbox(
+            "Kunde auswählen",
+            options=list(customer_options),
+            format_func=lambda option: customer_options[option],
+        )
+        deletion_confirmed = st.checkbox(
+            "Ich bestätige, dass dieser Kunde gelöscht werden soll."
+        )
+        delete_submitted = st.form_submit_button(
+            "Kunden löschen",
+            type="secondary",
+        )
+
+    if delete_submitted:
+        if not deletion_confirmed:
+            st.warning("Bestätige die Löschung mit dem Kontrollkästchen.")
+        else:
+            try:
+                delete_customer(customer_id)
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                st.success("Kunde wurde gelöscht.")
+else:
+    st.caption("Noch keine Kunden zum Löschen vorhanden.")
+
 st.subheader("Kundenübersicht")
 
 search_term = st.text_input(

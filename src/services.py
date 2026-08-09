@@ -9,9 +9,13 @@ from src.database import get_connection
 BILLING_TYPES = (
     "Festpreis",
     "Stundenpreis",
-    "Preis nach Flaeche",
+    "Preis nach Fläche",
     "Individuell",
 )
+
+DATABASE_BILLING_TYPE_ALIASES = {
+    "Preis nach Fläche": "Preis nach Flaeche",
+}
 
 
 def add_service(
@@ -20,7 +24,7 @@ def add_service(
     standard_price: float,
     billing_type: str,
 ) -> int:
-    """Speichert eine neue Dienstleistung und gibt deren ID zurueck."""
+    """Speichert eine neue Dienstleistung und gibt deren ID zurück."""
     cleaned_name = name.strip()
     cleaned_description = description.strip()
     cleaned_billing_type = billing_type.strip()
@@ -32,7 +36,12 @@ def add_service(
         raise ValueError("Der Standardpreis darf nicht negativ sein.")
 
     if cleaned_billing_type not in BILLING_TYPES:
-        raise ValueError("Die Abrechnungsart ist nicht gueltig.")
+        raise ValueError("Die Abrechnungsart ist nicht gültig.")
+
+    database_billing_type = DATABASE_BILLING_TYPE_ALIASES.get(
+        cleaned_billing_type,
+        cleaned_billing_type,
+    )
 
     try:
         with get_connection() as connection:
@@ -50,7 +59,7 @@ def add_service(
                     cleaned_name,
                     cleaned_description,
                     standard_price,
-                    cleaned_billing_type,
+                    database_billing_type,
                 ),
             )
     except sqlite3.IntegrityError as error:
@@ -62,7 +71,7 @@ def add_service(
 
 
 def get_services() -> list[dict[str, object]]:
-    """Gibt alle Dienstleistungen alphabetisch sortiert zurueck."""
+    """Gibt alle Dienstleistungen alphabetisch sortiert zurück."""
     with get_connection() as connection:
         rows = connection.execute(
             """
@@ -72,4 +81,10 @@ def get_services() -> list[dict[str, object]]:
             """
         ).fetchall()
 
-    return [dict(row) for row in rows]
+    services = [dict(row) for row in rows]
+
+    for service in services:
+        if service["billing_type"] == "Preis nach Flaeche":
+            service["billing_type"] = "Preis nach Fläche"
+
+    return services

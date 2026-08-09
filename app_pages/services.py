@@ -33,8 +33,7 @@ if submitted:
     else:
         st.success("Dienstleistung wurde gespeichert.")
 
-st.divider()
-st.subheader("Dienstleistungsuebersicht")
+st.subheader("Dienstleistungsübersicht")
 
 services = get_services()
 

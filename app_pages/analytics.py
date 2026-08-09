@@ -6,7 +6,7 @@ from src.analytics import get_monthly_financial_overview
 
 
 def format_currency(amount: float) -> str:
-    """Formatiert einen Betrag inklusive moeglichem Minuszeichen."""
+    """Formatiert einen Betrag inklusive möglichem Minuszeichen."""
     return f"{amount:.2f} EUR"
 
 
@@ -35,4 +35,4 @@ if financial_overview:
                 border=True,
             )
 else:
-    st.info("Noch keine Finanzdaten fuer Auswertungen vorhanden.")
+    st.info("Noch keine Finanzdaten für Auswertungen vorhanden.")
