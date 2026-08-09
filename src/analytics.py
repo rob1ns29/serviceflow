@@ -152,3 +152,60 @@ def get_monthly_financial_overview() -> list[dict[str, str | float]]:
         }
         for month, values in sorted(monthly_values.items())
     ]
+def get_revenue_by_service() -> list[dict[str, object]]:
+    """Gibt den bezahlten Umsatz je Dienstleistung zurück."""
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT
+                services.name AS service_name,
+                COALESCE(SUM(jobs.amount_paid), 0) AS revenue
+            FROM services
+            LEFT JOIN jobs
+                ON jobs.service_id = services.id
+                AND jobs.status != 'Storniert'
+            GROUP BY services.id, services.name
+            ORDER BY revenue DESC, services.name
+            """
+        ).fetchall()
+
+    return [dict(row) for row in rows]
+
+def get_job_counts_by_status() -> list[dict[str, object]]:
+    """Gibt die Anzahl der Aufträge je Status zurück."""
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT status, COUNT(*) AS job_count
+            FROM jobs
+            GROUP BY status
+            ORDER BY job_count DESC, status
+            """
+        ).fetchall()
+
+    return [dict(row) for row in rows]
+
+def get_top_customers(limit: int = 5) -> list[dict[str, object]]:
+    """Gibt die Kunden mit dem höchsten bezahlten Umsatz zurück."""
+    if limit <= 0:
+        raise ValueError("Die Anzahl der Kunden muss größer als null sein.")
+
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT
+                customers.first_name || ' ' || customers.last_name AS customer_name,
+                COUNT(jobs.id) AS job_count,
+                SUM(jobs.amount_paid) AS revenue
+            FROM customers
+            JOIN jobs ON jobs.customer_id = customers.id
+            WHERE jobs.status != 'Storniert'
+            GROUP BY customers.id, customers.first_name, customers.last_name
+            HAVING revenue > 0
+            ORDER BY revenue DESC, customer_name
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+
+    return [dict(row) for row in rows]
