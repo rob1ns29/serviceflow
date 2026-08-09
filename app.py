@@ -24,6 +24,11 @@ page = st.navigation(
             title="Kunden",
             icon=":material/people:",
         ),
+        st.Page(
+            "app_pages/services.py",
+            title="Dienstleistungen",
+            icon=":material/design_services:",
+        ),
     ],
     position="sidebar",
 )
